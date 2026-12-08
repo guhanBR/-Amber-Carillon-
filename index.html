@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ruins Mapping – Adventure G0640</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="temple-bg" aria-hidden="true">
+    <div class="bg-glow bg-glow-left"></div>
+    <div class="bg-glow bg-glow-right"></div>
+    <div class="bg-stone-grid"></div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <!-- ==================== LEVEL SELECT / HOME SCREEN ==================== -->
+    <section id="screen-menu" class="screen active" aria-label="Level Selection">
+      <header class="hero-header">
+        <div class="game-badge">ADVENTURE G0640 • 2D EXPEDITION</div>
+        <h1 class="game-title">Ruins Mapping</h1>
+        <p class="game-subtitle">
+          Survey crumbling ancient temples, mark <span class="text-safe">safe green routes</span>,
+          flag <span class="text-danger">red hazards</span>, and guide your explorer to the sanctum exit before time runs out.
+        </p>
+        <div class="menu-top-actions">
+          <button id="btn-menu-audio" class="btn btn-ghost btn-sm" type="button" aria-label="Toggle Sound">
+            <span class="audio-icon">🔊</span> <span class="audio-label">Sound: ON</span>
+          </button>
+          <button id="btn-reset-progress" class="btn btn-ghost btn-sm" type="button">
+            ↺ Reset Progress
+          </button>
+        </div>
+      </header>
+
+      <main class="levels-grid" id="levels-grid">
+        <!-- Populated dynamically by game.js -->
+      </main>
+
+      <footer class="controls-legend">
+        <div class="legend-item">
+          <span class="key-cap">WASD</span> / <span class="key-cap">Arrows</span>
+          <span>Move Explorer</span>
+        </div>
+        <div class="legend-item">
+          <span class="key-cap">Left Click / Tap</span>
+          <span>Survey &amp; Mark Safe Route (<span class="text-safe">Green</span>)</span>
+        </div>
+        <div class="legend-item">
+          <span class="key-cap">Right Click</span>
+          <span>Flag Danger (<span class="text-danger">Red</span>) / Erase</span>
+        </div>
+        <div class="legend-item">
+          <span class="key-cap">P</span> / <span class="key-cap">R</span>
+          <span>Pause / Restart</span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="screen-game" class="screen" aria-label="Gameplay">
+      <header class="hud-bar">
+        <div class="hud-group hud-identity">
+          <button id="btn-back-menu" class="btn btn-icon" type="button" title="Level Select">☰</button>
+          <div class="hud-level-info">
+            <span id="hud-level-badge" class="hud-tag">LEVEL 1</span>
+            <span id="hud-level-name" class="hud-title">Explore the Ruins</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-stats">
+          <div class="stat-pill" title="Score">
+            <span class="stat-label">SCORE</span>
+            <span id="hud-score" class="stat-value">0</span>
+          </div>
+
+          <div class="stat-pill stat-timer" id="hud-timer-pill" title="Time Remaining">
+            <span class="stat-label">TIME</span>
+            <span id="hud-timer" class="stat-value">02:00</span>
+          </div>
+
+          <div class="stat-pill stat-lives" title="Lives &amp; Health">
+            <div class="lives-row">
+              <span class="stat-label">LIVES</span>
+              <span id="hud-lives" class="hearts-display">♥♥♥</span>
+            </div>
+            <div class="health-bar-track" aria-label="Health">
+              <div id="hud-health-fill" class="health-bar-fill" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="stat-pill" title="Route Markers Remaining">
+            <span class="stat-label">MARKERS</span>
+            <span id="hud-markers" class="stat-value">∞</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-actions">
+          <div class="mode-switcher" role="group" aria-label="Map Brush Mode">
+            <button id="btn-mode-safe" class="mode-btn active-safe" type="button" title="Click tiles to mark Safe (Green)">
+              ● Safe
+            </button>
+            <button id="btn-mode-danger" class="mode-btn" type="button" title="Click tiles to flag Danger (Red)">
+              ▲ Danger
+            </button>
+            <button id="btn-mode-erase" class="mode-btn" type="button" title="Click marked tiles to clear">
+              ✕ Clear
+            </button>
+          </div>
+
+          <button id="btn-game-audio" class="btn btn-icon" type="button" title="Toggle Sound">🔊</button>
+          <button id="btn-toggle-touch" class="btn btn-icon" type="button" title="Toggle On-Screen Controls">🎮</button>
+          <button id="btn-pause" class="btn btn-secondary btn-sm" type="button">⏸ Pause</button>
+          <button id="btn-restart" class="btn btn-secondary btn-sm" type="button">↺ Restart</button>
+        </div>
+      </header>
+
+      <div id="hint-banner" class="hint-banner" role="status">
+        <span class="hint-dot"></span>
+        <span id="hint-text">Click floor tiles to mark safe green routes. Reach the golden portal!</span>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="game-canvas" width="960" height="600"></canvas>
+
+        <!-- ==================== OVERLAYS / MODALS ==================== -->
+        <!-- Pre-Level Instructions Modal -->
+        <div id="modal-briefing" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+          <div class="modal-card briefing-card">
+            <div class="modal-eyebrow" id="briefing-difficulty">BEGINNER • LEVEL 1</div>
+            <h2 id="briefing-title">Explore the Ruins</h2>
+            <p id="briefing-desc" class="modal-lead"></p>
+
+            <div class="briefing-details">
+              <div class="briefing-box">
+                <h3>How to Play &amp; Hazards</h3>
+                <ul id="briefing-tips"></ul>
+              </div>
+              <div class="briefing-meta">
+                <div class="meta-chip">
+                  <span>⏱ Time Limit</span>
+                  <strong id="briefing-time">120s</strong>
+                </div>
+                <div class="meta-chip">
+                  <span>🗺 Route Marks</span>
+                  <strong id="briefing-marks">Unlimited</strong>
+                </div>
+                <div class="meta-chip">
+                  <span>♥ Lives</span>
+                  <strong>3 Lives</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button id="btn-briefing-back" class="btn btn-ghost" type="button">← Level Select</button>
+              <button id="btn-start-level" class="btn btn-primary btn-lg" type="button">Begin Expedition ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pause Modal -->
+        <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+          <div class="modal-card compact-card">
+            <div class="modal-eyebrow">EXPEDITION PAUSED</div>
+            <h2>Take a Breather</h2>
+            <p class="modal-lead">The ancient ruins await your next move.</p>
+            <div class="modal-actions vertical">
+              <button id="btn-resume" class="btn btn-primary btn-lg" type="button">▶ Resume Game</button>
+              <button id="btn-pause-restart" class="btn btn-secondary" type="button">↺ Restart Level</button>
+              <button id="btn-pause-menu" class="btn btn-ghost" type="button">☰ Level Select</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Complete Modal -->
+        <div id="modal-complete" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <div class="modal-eyebrow text-safe">SANCTUM REACHED</div>
+            <h2 id="complete-title">Level Complete!</h2>
+            <p id="complete-subtitle" class="modal-lead">Safe passage charted through the ruins.</p>
+
+            <div class="results-grid">
+              <div class="result-stat">
+                <span>Level Score</span>
+                <strong id="complete-score">0</strong>
+              </div>
+              <div class="result-stat">
+                <span>Time Bonus</span>
+                <strong id="complete-time-bonus">+0</strong>
+              </div>
+              <div class="result-stat">
+                <span>Safe Tiles Marked</span>
+                <strong id="complete-marked">0</strong>
+              </div>
+              <div class="result-stat">
+                <span>Lives Left</span>
+                <strong id="complete-lives">3</strong>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button id="btn-complete-menu" class="btn btn-ghost" type="button">Level Select</button>
+              <button id="btn-complete-replay" class="btn btn-secondary" type="button">Replay</button>
+              <button id="btn-next-level" class="btn btn-primary btn-lg" type="button">Next Level ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Modal -->
+        <div id="modal-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <div class="modal-eyebrow text-danger">EXPEDITION FAILED</div>
+            <h2>Game Over</h2>
+            <p id="gameover-reason" class="modal-lead">The collapsing ruins claimed your explorer.</p>
+
+            <div class="results-grid">
+              <div class="result-stat">
+                <span>Final Score</span>
+                <strong id="gameover-score">0</strong>
+              </div>
+              <div class="result-stat">
+                <span>Level Reached</span>
+                <strong id="gameover-level">Level 1</strong>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button id="btn-gameover-menu" class="btn btn-ghost" type="button">Level Select</button>
+              <button id="btn-gameover-retry" class="btn btn-primary btn-lg" type="button">↺ Retry Level</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Final Victory Modal -->
+        <div id="modal-victory" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+          <div class="modal-card victory-card">
+            <div class="modal-eyebrow text-gold">ALL RUINS CONQUERED</div>
+            <h2>Grand Expedition Victory!</h2>
+            <p class="modal-lead">
+              You mastered all three ancient temples, mapped the safe routes, and escaped with the temple relics!
+            </p>
+
+            <div class="victory-rank" id="victory-rank">🏆 Master Cartographer</div>
+
+            <div class="results-grid">
+              <div class="result-stat">
+                <span>Total Campaign Score</span>
+                <strong id="victory-total-score">0</strong>
+              </div>
+              <div class="result-stat">
+                <span>Level 3 Score</span>
+                <strong id="victory-level-score">0</strong>
+              </div>
+              <div class="result-stat">
+                <span>Time Remaining</span>
+                <strong id="victory-time">0s</strong>
+              </div>
+              <div class="result-stat">
+                <span>Lives Preserved</span>
+                <strong id="victory-lives">3</strong>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button id="btn-victory-menu" class="btn btn-secondary" type="button">Level Select</button>
+              <button id="btn-victory-replay" class="btn btn-primary btn-lg" type="button">Play Again from Level 1</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile / Responsive On-Screen Controls -->
+      <div id="touch-controls" class="touch-controls hidden" aria-label="On-screen movement controls">
+        <div class="dpad">
+          <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Move Up">▲</button>
+          <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Move Left">◀</button>
+          <div class="dpad-center"></div>
+          <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Move Right">▶</button>
+          <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Move Down">▼</button>
+        </div>
+        <div class="touch-tip">
+          Tap directly on any floor tile to mark Safe (Green) or Danger (Red) routes!
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
